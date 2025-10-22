@@ -1,0 +1,61 @@
+# =============================================================================
+# Kubernetes Ingress
+# =============================================================================
+# Ingress para roteamento HTTP/HTTPS da aplicação PHP
+# =============================================================================
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: php-app-ingress
+  namespace: php-app
+  labels:
+    app: php-app
+    component: ingress
+  annotations:
+    description: "Ingress para aplicação PHP DevOps Demo"
+    # AWS Load Balancer Controller annotations
+    kubernetes.io/ingress.class: "alb"
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/load-balancer-name: php-app-alb
+    alb.ingress.kubernetes.io/healthcheck-path: /health
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "15"
+    alb.ingress.kubernetes.io/healthcheck-timeout-seconds: "5"
+    alb.ingress.kubernetes.io/healthy-threshold-count: "2"
+    alb.ingress.kubernetes.io/unhealthy-threshold-count: "2"
+    # SSL/TLS annotations
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:us-east-1:123456789012:certificate/your-cert-id"
+    # Security annotations
+    alb.ingress.kubernetes.io/security-groups: "sg-xxxxxxxxx"
+    alb.ingress.kubernetes.io/manage-backend-security-group-rules: "true"
+    # WAF annotations (opcional)
+    alb.ingress.kubernetes.io/wafv2-acl-arn: "arn:aws:wafv2:us-east-1:123456789012:regional/webacl/your-waf-id"
+spec:
+  rules:
+  - host: your-domain.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: php-app-service
+            port:
+              number: 80
+  - host: api.your-domain.com
+    http:
+      paths:
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: php-app-service
+            port:
+              number: 80
+  tls:
+  - hosts:
+    - your-domain.com
+    - api.your-domain.com
+    secretName: php-app-tls-secret

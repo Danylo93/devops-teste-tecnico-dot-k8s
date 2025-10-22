@@ -1,0 +1,16 @@
+# =============================================================================
+# Kubernetes Namespace
+# =============================================================================
+# Namespace para isolamento da aplicação PHP
+# =============================================================================
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: php-app
+  labels:
+    name: php-app
+    environment: production
+    project: php-devops
+  annotations:
+    description: "Namespace para aplicação PHP DevOps Demo"

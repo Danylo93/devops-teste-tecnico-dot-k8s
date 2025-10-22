@@ -1,0 +1,83 @@
+# =============================================================================
+# Terraform Variables Example
+# =============================================================================
+# Copie este arquivo para terraform.tfvars e ajuste os valores conforme necessário
+# =============================================================================
+
+# =============================================================================
+# General Configuration
+# =============================================================================
+project_name = "php-devops"
+environment  = "dev"
+aws_region   = "us-east-1"
+
+# =============================================================================
+# VPC Configuration
+# =============================================================================
+vpc_cidr = "10.0.0.0/16"
+
+# Subnets públicas
+public_subnet_cidrs = [
+  "10.0.1.0/24",
+  "10.0.2.0/24"
+]
+
+# Subnets privadas
+private_subnet_cidrs = [
+  "10.0.10.0/24",
+  "10.0.20.0/24"
+]
+
+# =============================================================================
+# EKS Cluster Configuration
+# =============================================================================
+cluster_name        = "php-devops-cluster"
+kubernetes_version = "1.28"
+
+# =============================================================================
+# Node Group Configuration
+# =============================================================================
+node_instance_types = ["t3.micro"]
+node_desired_size   = 2
+node_max_size       = 4
+node_min_size       = 1
+node_disk_size      = 20
+
+# =============================================================================
+# Application Configuration
+# =============================================================================
+app_name    = "php-app"
+app_image   = "your-dockerhub-username/php-devops-demo:latest"
+app_replicas = 2
+app_port    = 80
+
+# =============================================================================
+# Monitoring Configuration
+# =============================================================================
+enable_monitoring = true
+enable_logging    = true
+
+# =============================================================================
+# Security Configuration
+# =============================================================================
+allowed_cidr_blocks = [
+  "0.0.0.0/0"  # Ajuste conforme necessário para produção
+]
+enable_encryption = true
+
+# =============================================================================
+# Cost Optimization
+# =============================================================================
+enable_spot_instances      = false
+enable_cluster_autoscaler  = true
+
+# =============================================================================
+# Common Tags
+# =============================================================================
+common_tags = {
+  Project     = "PHP DevOps Demo"
+  Environment = "Development"
+  ManagedBy   = "Terraform"
+  Owner       = "DevOps Team"
+  CostCenter  = "Engineering"
+}

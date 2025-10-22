@@ -1,0 +1,152 @@
+# =============================================================================
+# Kubernetes Monitoring Resources
+# =============================================================================
+# Recursos para monitoramento da aplicação PHP
+# =============================================================================
+
+---
+# ServiceMonitor para Prometheus
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: php-app-monitor
+  namespace: php-app
+  labels:
+    app: php-app
+    component: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: php-app
+  endpoints:
+  - port: http
+    path: /metrics
+    interval: 30s
+    scrapeTimeout: 10s
+
+---
+# PodMonitor para Prometheus
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: php-app-pod-monitor
+  namespace: php-app
+  labels:
+    app: php-app
+    component: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: php-app
+  podMetricsEndpoints:
+  - port: http
+    path: /metrics
+    interval: 30s
+    scrapeTimeout: 10s
+
+---
+# PrometheusRule para alertas
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: php-app-alerts
+  namespace: php-app
+  labels:
+    app: php-app
+    component: monitoring
+spec:
+  groups:
+  - name: php-app.rules
+    rules:
+    - alert: PHPAppDown
+      expr: up{job="php-app"} == 0
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: "PHP Application is down"
+        description: "PHP application has been down for more than 1 minute"
+    
+    - alert: PHPAppHighCPU
+      expr: rate(container_cpu_usage_seconds_total{container="php-app"}[5m]) > 0.8
+      for: 2m
+      labels:
+        severity: warning
+      annotations:
+        summary: "PHP Application high CPU usage"
+        description: "PHP application CPU usage is above 80% for more than 2 minutes"
+    
+    - alert: PHPAppHighMemory
+      expr: container_memory_usage_bytes{container="php-app"} / container_spec_memory_limit_bytes{container="php-app"} > 0.8
+      for: 2m
+      labels:
+        severity: warning
+      annotations:
+        summary: "PHP Application high memory usage"
+        description: "PHP application memory usage is above 80% for more than 2 minutes"
+    
+    - alert: PHPAppHighErrorRate
+      expr: rate(http_requests_total{job="php-app",status=~"5.."}[5m]) / rate(http_requests_total{job="php-app"}[5m]) > 0.1
+      for: 2m
+      labels:
+        severity: warning
+      annotations:
+        summary: "PHP Application high error rate"
+        description: "PHP application error rate is above 10% for more than 2 minutes"
+
+---
+# Grafana Dashboard ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: php-app-dashboard
+  namespace: php-app
+  labels:
+    app: php-app
+    component: monitoring
+data:
+  dashboard.json: |
+    {
+      "dashboard": {
+        "id": null,
+        "title": "PHP Application Dashboard",
+        "tags": ["php", "application"],
+        "style": "dark",
+        "timezone": "browser",
+        "panels": [
+          {
+            "id": 1,
+            "title": "Request Rate",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "rate(http_requests_total{job=\"php-app\"}[5m])",
+                "legendFormat": "Requests/sec"
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "title": "Response Time",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job=\"php-app\"}[5m]))",
+                "legendFormat": "95th percentile"
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "title": "Error Rate",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "rate(http_requests_total{job=\"php-app\",status=~\"5..\"}[5m])",
+                "legendFormat": "5xx errors/sec"
+              }
+            ]
+          }
+        ]
+      }
+    }
